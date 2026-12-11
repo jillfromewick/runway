@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Runway · Billable Hours & PTO Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Fraunces:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b1324;--hero0:#070d1b;--acc:#06b6d4;--accd:#0e7490;--acct:#0e5f7e;--tint:#f0f9ff;--tintb:#bae6fd;--tint2:#e0f2fe;--bg:#eef2f6;--glow:#22d3ee;--lbl:#7dd3fc;--g1:#22d3ee;--g2:#a5b4fc;--hero1:rgba(6,182,212,.35);--hero2:rgba(99,102,241,.30);--rw1:#0b1324;--rw2:#17284a;--rw3:#1e3a5f;--rwb:#1e293b;--strip:#06b6d4}
+.pctbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;font-size:12.5px;font-weight:600;color:#37383b}
+.seg{display:inline-flex;border:1px solid var(--tintb);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--accd);background:transparent;border:0;padding:7px 12px;cursor:pointer}
+.seg button em{font-style:normal;font-weight:500;opacity:.75}
+.seg button+button{border-left:1px solid var(--tintb)}
+.seg button.on{background:var(--ink);color:#fff}
+.keybar{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;border-bottom:2px solid var(--acc);box-shadow:0 6px 18px -8px rgba(0,0,0,.45)}
+.kb-in{max-width:900px;margin:0 auto;padding:9px 18px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.kb-main{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:baseline}
+.kb-item{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap}
+.kb-item b{font-family:"JetBrains Mono",monospace;font-size:15px;color:#fff;margin-right:4px}
+.kb-item b.hl{color:var(--glow)}
+.kb-i{font-family:inherit;font-size:12px;font-weight:600;color:var(--lbl);background:transparent;border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:3px 10px;cursor:pointer}
+.kb-i:hover{background:rgba(255,255,255,.1)}
+.kb-line{max-width:900px;margin:0 auto 9px;height:9px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;width:calc(100% - 36px)}
+.kb-line #kb-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--g1),var(--g2));transition:width .4s}
+.look-seventies .kb-line #kb-fill{background:linear-gradient(90deg,#fbbf24,#ea580c)}
+.look-zine .kb-line{border-radius:0}.look-zine .kb-line #kb-fill{border-radius:0;background:#ffe600}
+.kb-exp{max-width:900px;margin:0 auto;padding:2px 18px 12px;font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.85)}
+.kb-exp strong{color:#fff}
+.themes{margin-left:auto;display:none;gap:6px;flex-wrap:wrap;align-items:center}
+.themes .tl{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-right:2px}
+.tbtn{font-family:inherit;font-size:11.5px;font-weight:600;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:4px 10px 4px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(4px)}
+.tbtn:hover{background:rgba(255,255,255,.16)}
+.tbtn.on{background:rgba(255,255,255,.22);border-color:#fff}
+.tbtn i{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Sora",system-ui,sans-serif;font-size:14px;background:var(--bg);color:#1c1d20;padding-bottom:40px}
+.topbar{position:relative;overflow:hidden;background:radial-gradient(1200px 300px at 85% -40%,var(--hero1),transparent 60%),radial-gradient(700px 240px at 0% 120%,var(--hero2),transparent 60%),linear-gradient(180deg,var(--hero0),var(--ink) 70%);padding:26px 22px 44px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar:before{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 30%,#fff9,transparent),radial-gradient(1px 1px at 33% 18%,#fff8,transparent),radial-gradient(1.5px 1.5px at 58% 26%,#fffa,transparent),radial-gradient(1px 1px at 76% 14%,#fff8,transparent),radial-gradient(1px 1px at 91% 34%,#fff9,transparent),radial-gradient(1px 1px at 46% 40%,#fff6,transparent);pointer-events:none}
+.topbar:after{content:"";position:absolute;left:0;right:0;bottom:12px;height:3px;background:repeating-linear-gradient(90deg,var(--strip) 0 22px,transparent 22px 44px);opacity:.75;animation:strip 1.4s linear infinite}
+@keyframes strip{to{background-position:44px 0}}
+@media(prefers-reduced-motion:reduce){.topbar:after{animation:none}}
+.topbar>*{position:relative;z-index:1}
+.topbar-title{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.03em;line-height:1}.topbar-title span{background:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.topbar-sub{font-size:13px;color:rgba(255,255,255,.68);margin-top:6px}
+.wrap{max-width:900px;margin:20px auto 0;padding:0 18px 0;position:relative;z-index:2}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px 22px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(15,23,42,.12)}
+.sl{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accd);margin-bottom:10px;font-weight:600}
+.card h2{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:2px}
+.card .sub{font-size:12.5px;color:#54565a;margin-bottom:14px}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+.field{flex:1;min-width:130px}
+.field label{display:block;font-size:12px;font-weight:600;color:#37383b;margin-bottom:5px}
+.field input[type=number],.field input[type=date]{width:100%;padding:8px 10px;border:1px solid #c8c8c8;border-radius:8px;font-size:14px;font-family:"JetBrains Mono",monospace;color:#1c1d20;background:#fafafa}
+.field input:focus{outline:2px solid var(--acc);outline-offset:0;border-color:var(--acc)}
+.hint{font-size:11.5px;color:#8a8b8e;margin-top:4px}
+.derived-strip{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.dchip{background:var(--tint);border:1px solid var(--tintb);border-radius:8px;padding:9px 12px;flex:1;min-width:130px}
+.dchip .dv{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:800;color:var(--ink);line-height:1.1}
+.dchip .dl{font-size:11px;color:var(--acct);margin-top:3px;font-weight:500}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:4px}
+.mc{border-radius:10px;padding:13px 14px}
+.mv{font-size:22px;font-weight:800;line-height:1;font-family:"JetBrains Mono",monospace}
+.ml{font-size:11.5px;margin-top:5px;font-weight:600}
+.g{background:#e8f5ec;color:#1a3d23}.g .ml{color:#1a3d23}
+.b{background:var(--tint2);color:var(--ink)}.b .ml{color:var(--acct)}
+.y{background:#fdf3de;color:#5a3e00}.y .ml{color:#5a3e00}
+.r{background:#fee9e7;color:#7a221b}.r .ml{color:#7a221b}
+@media(max-width:640px){.mg{grid-template-columns:repeat(2,1fr)}}
+.runway{position:relative;height:78px;background:radial-gradient(80px 40px at 20% 20%,rgba(255,255,255,.08),transparent),linear-gradient(180deg,var(--rw1) 0%,var(--rw2) 70%,var(--rw3) 100%);border-radius:12px;margin:14px 0 10px;overflow:hidden;border:1px solid var(--rwb)}
+.runway-track{position:absolute;bottom:14px;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#e2e8f0 0 14px,transparent 14px 26px);box-shadow:0 0 10px var(--glow)}
+.runway-plane{position:absolute;bottom:20px;font-size:22px;filter:drop-shadow(0 0 6px var(--glow));transform:translateX(-50%);transition:left .3s}
+.runway-flag{position:absolute;bottom:12px;right:8px;font-size:18px}
+.runway-lbl{position:absolute;top:8px;left:12px;font-size:11px;font-family:"JetBrains Mono",monospace;color:var(--lbl);font-weight:600}
+.runway-lbl2{position:absolute;top:8px;right:12px;font-size:11px;font-family:"JetBrains Mono",monospace;color:var(--lbl);font-weight:600}
+.slider-row{display:flex;align-items:center;gap:12px;margin-top:8px}
+input[type=range]{flex:1;accent-color:var(--accd)}
+.slider-val{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--ink);min-width:74px;text-align:right;font-size:13px}
+.btn{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--tint);border:1px solid var(--tintb);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:var(--tint2)}
+.pto-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(max-width:640px){.pto-grid{grid-template-columns:1fr}}
+.pto-panel{border-radius:10px;padding:14px 16px}
+.pto-panel .pl{font-size:12.5px;font-weight:700;margin-bottom:6px}
+.pto-panel .pv{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:800;line-height:1.15}
+.pto-panel .ps{font-size:12.5px;margin-top:8px;line-height:1.55}
+.pto-panel .btn{margin-top:10px}
+.synth-item{font-size:13px;color:#37383b;line-height:1.7;padding:8px 0 8px 14px;border-left:3px solid var(--acc);margin-bottom:8px}
+.synth-item strong{color:var(--ink);font-weight:800}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-family:"JetBrains Mono",monospace;padding:2px 8px;border-radius:20px;font-weight:600;margin-left:6px}
+.badge.g{background:#e8f5ec;color:#1a3d23;border:1px solid #34d399}
+.badge.b{background:var(--tint2);color:var(--ink);border:1px solid var(--acc)}
+.badge.y{background:#fdf3de;color:#5a3e00;border:1px solid #f2b01e}
+.badge.r{background:#fee9e7;color:#7a221b;border:1px solid #f87171}
+.foot{text-align:center;font-size:11.5px;color:#8a8b8e;margin-top:10px;padding-bottom:10px}
+.logo{flex-shrink:0}
+.toggle-link{font-size:12px;color:var(--accd);cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accd) 35%,transparent)}
+.toggle-link:hover{color:var(--ink)}
+.hdot{position:absolute;bottom:11px;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);border:1.5px solid #fff}
+.dl2{font-size:13px;font-weight:600;color:#1c1d20;margin-bottom:8px}
+.bar-outer{width:100%;background:#e8e8e5;border-radius:6px;overflow:hidden;height:30px;display:flex;gap:1px}
+.bar-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;font-family:"JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;min-width:2px}
+.leg{display:flex;gap:18px;font-size:12.5px;color:#37383b;align-items:center;flex-wrap:wrap;margin-top:9px}
+.ld{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+.bar-seg-proj{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 6px,transparent 6px 12px)}
+
+/* ===== LOOK: 70s Airline ===== */
+body.look-seventies{background:var(--bg)}
+.look-seventies .card h2,.look-seventies .topbar-title,.look-seventies .mv,.look-seventies .dchip .dv,.look-seventies .pto-panel .pv,.look-seventies .slider-val{font-family:Fraunces,Georgia,serif;font-style:italic}
+.look-seventies .topbar{background:var(--bg);padding-bottom:62px;box-shadow:inset 0 -12px 0 #ea580c,inset 0 -24px 0 #f59e0b,inset 0 -36px 0 #0f766e;border-bottom:2px solid #4a2008}
+.look-seventies .topbar:before{inset:auto;right:-60px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#fff3d6 0 22%,#0f766e 22% 34%,#fff3d6 34% 38%,#f59e0b 38% 52%,#fff3d6 52% 56%,#ea580c 56% 70%,#fff3d6 70% 74%,#b91c1c 74% 88%,transparent 88%);position:absolute}
+.look-seventies .topbar:after{display:none}
+.look-seventies .topbar-title{color:#c2410c;font-size:36px}
+.look-seventies .topbar-title span{background:none;-webkit-text-fill-color:#c2410c;color:#c2410c}
+.look-seventies .topbar-sub{color:#4a2008}
+.look-seventies .themes .tl{color:#4a2008}
+.look-seventies .tbtn{color:#4a2008;background:#fffaf0;border:2px solid #4a2008}
+.look-seventies .tbtn.on{background:#f59e0b}
+.look-seventies .card{border:2px solid #4a2008;border-radius:22px;box-shadow:6px 6px 0 rgba(245,158,11,.6);background:#fffaf0}
+.look-seventies .dchip{border:2px solid #4a2008;border-radius:36px 36px 12px 12px;text-align:center;padding:14px 10px}
+.look-seventies .dchip:nth-child(1){background:#f59e0b}.look-seventies .dchip:nth-child(2){background:#ea580c}.look-seventies .dchip:nth-child(3){background:#0f766e}.look-seventies .dchip:nth-child(4){background:#fde4b8}
+.look-seventies .dchip:nth-child(2) .dv,.look-seventies .dchip:nth-child(2) .dl,.look-seventies .dchip:nth-child(3) .dv,.look-seventies .dchip:nth-child(3) .dl{color:#fff}
+.look-seventies .dchip .dv{color:#4a2008}.look-seventies .dchip .dl{color:#4a2008}
+.look-seventies .mc{border:2px solid #4a2008;border-radius:18px}
+.look-seventies .b{background:#fde4b8;color:#4a2008}.look-seventies .b .ml{color:#4a2008}
+.look-seventies .g{background:#bfe3d6;color:#073b35}.look-seventies .g .ml{color:#073b35}
+.look-seventies .y{background:#fbe29a;color:#5a3e00}.look-seventies .r{background:#f8c3ae;color:#7a1f0e}.look-seventies .r .ml{color:#7a1f0e}
+.look-seventies .pto-panel{border:2px solid #4a2008;border-radius:60px 60px 16px 16px;padding:22px 20px 16px}
+.look-seventies .runway{background:linear-gradient(180deg,#fde4b8 0%,#f59e0b 62%,#ea580c 100%);border:2px solid #4a2008}
+.look-seventies .runway:before{content:"";position:absolute;left:50%;bottom:6px;width:90px;height:90px;border-radius:50%;background:#fff3d6;transform:translateX(-50%);opacity:.55}
+.look-seventies .runway-track{background:repeating-linear-gradient(90deg,#4a2008 0 14px,transparent 14px 26px);box-shadow:none}
+.look-seventies .runway-lbl,.look-seventies .runway-lbl2{color:#4a2008}
+.look-seventies .btn{background:#fffaf0;color:#4a2008;border:2px solid #4a2008;border-radius:99px}.look-seventies .btn:hover{background:#f59e0b}
+.look-seventies .sl{color:#0f766e}
+.look-seventies .keybar{border-bottom:3px solid #f59e0b}
+.look-seventies .synth-item{border-left-color:#ea580c}
+/* ===== LOOK: Zine ===== */
+body.look-zine{background-color:#f4f1ea;background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1px);background-size:5px 5px;font-family:"JetBrains Mono",monospace}
+.look-zine .card h2,.look-zine .topbar-title,.look-zine .sl,.look-zine .tbtn{font-family:"JetBrains Mono",monospace}
+.look-zine .card h2{text-transform:uppercase;letter-spacing:-.02em}
+.look-zine .topbar{background:#f4f1ea;border-bottom:3px solid #111;padding-bottom:28px}
+.look-zine .topbar:before{display:none}
+.look-zine .topbar:after{content:"v1 · dec 2026";left:auto;right:22px;top:16px;bottom:auto;width:auto;height:auto;background:rgba(255,230,0,.85);color:#111;opacity:1;animation:none;padding:4px 14px;transform:rotate(3deg);font-family:"JetBrains Mono",monospace;font-size:12px;border-left:2px dashed rgba(0,0,0,.25);border-right:2px dashed rgba(0,0,0,.25)}
+.look-zine .topbar-title{color:#111;font-size:32px;text-transform:uppercase;letter-spacing:-.05em}
+.look-zine .topbar-title span{background:#ffe600;-webkit-text-fill-color:#111;color:#111;padding:0 10px;display:inline-block;transform:rotate(-1.5deg)}
+.look-zine .topbar-sub{color:#111}.look-zine .themes .tl{color:#111}.look-zine .themes{margin-top:30px}
+.look-zine .tbtn{color:#111;background:#fff;border:2px solid #111;border-radius:2px;box-shadow:2px 2px 0 #111;backdrop-filter:none}.look-zine .tbtn.on{background:#ffe600}
+.look-zine .card{background:#fff;border:2px solid #111;border-radius:2px;box-shadow:6px 6px 0 #111}
+.look-zine .card:nth-of-type(odd){transform:rotate(-.25deg)}.look-zine .card:nth-of-type(even){transform:rotate(.2deg)}
+.look-zine .sl{display:inline-block;background:#ffe600;color:#111;padding:2px 8px;transform:rotate(-1deg)}
+.look-zine .dchip,.look-zine .mc,.look-zine .pto-panel{border:2px solid #111;border-radius:2px;box-shadow:3px 3px 0 #111}
+.look-zine .dchip{background:#fff}.look-zine .dchip:nth-child(1){background:#ffe600}
+.look-zine .dchip .dv{color:#111}.look-zine .dchip .dl{color:#111}
+.look-zine .b{background:#fff;color:#111}.look-zine .b .ml{color:#111}
+.look-zine .g{background:#d9f99d;color:#111}.look-zine .g .ml{color:#111}
+.look-zine .y{background:#ffe600;color:#111}.look-zine .y .ml{color:#111}
+.look-zine .r{background:#fca5a5;color:#111}.look-zine .r .ml{color:#111}
+.look-zine .runway{background:#fff;border:2px solid #111;background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1px);background-size:6px 6px}
+.look-zine .runway-track{background:repeating-linear-gradient(90deg,#111 0 14px,transparent 14px 26px);box-shadow:none}
+.look-zine .runway-lbl,.look-zine .runway-lbl2{color:#111}
+.look-zine .runway-plane{filter:none}
+.look-zine .btn{background:#fff;color:#111;border:2px solid #111;border-radius:2px;box-shadow:2px 2px 0 #111}.look-zine .btn:hover{background:#ffe600}
+.look-zine .field input{border:2px solid #111;border-radius:2px;background:#fff}
+.look-zine .keybar{border-bottom:3px solid #ffe600}.look-zine .kb-i{color:#ffe600;border-color:#ffe600}
+.look-zine .synth-item{border-left:4px solid #111}.look-zine .toggle-link{color:#e11d48}
+.look-zine .info-box{background:#ffe600;border:2px solid #111;border-radius:2px;color:#111}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <svg class="logo" width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runway logo">
+    <defs><linearGradient id="rg" x1="0" y1="0" x2="52" y2="52"><stop style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient></defs>
+    <rect x="1" y="1" width="50" height="50" rx="14" style="fill:var(--ink)" stroke="url(#rg)" stroke-width="1.5"/>
+    <path d="M18 46 L24 20 H28 L34 46" stroke="#e2e8f0" stroke-width="1.6" stroke-linejoin="round" opacity=".55"/>
+    <path d="M26 44 V40 M26 36 V32 M26 28 V25" style="stroke:var(--glow)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M26 6 L29 15 L40 20 V23 L29 20.5 L28.2 26 L32 28.5 V30.5 L26 29 L20 30.5 V28.5 L23.8 26 L23 20.5 L12 23 V20 L23 15 Z" fill="url(#rg)"/>
+  </svg>
+  <div>
+    <div class="topbar-title"><span id="brand-name">Runway</span> ✈️</div>
+    <div class="topbar-sub">How much runway is left on your billable year? Plan your hours and PTO for takeoff.</div>
+  </div>
+  <div class="themes" id="themes"></div>
+</div>
+
+<div class="keybar" id="keybar">
+  <div class="kb-in">
+    <div class="kb-main" id="keybar-body"></div>
+    <button class="kb-i" id="kb-btn" aria-expanded="false" aria-controls="kb-exp" onclick="toggleKB()" title="What does this mean?">ⓘ How to read this</button>
+  </div>
+  <div class="kb-line" title="Billable progress toward target"><div id="kb-fill"></div></div>
+  <div class="kb-exp" id="kb-exp" style="display:none"></div>
+</div>
+
+<div class="wrap">
+
+  <div class="info-box" style="margin-bottom:16px">
+    ⚠️ <strong>This is a planning estimate, not your official record.</strong> Unanet is only as current as your last timesheet entry, so these numbers may lag behind today's actual date.
+  </div>
+
+  <div class="card">
+    <div class="sl">Step 1 · Year</div>
+    <div class="row" style="align-items:flex-end">
+      <div class="field" style="max-width:160px">
+        <label for="in-year">Year</label>
+        <input type="number" id="in-year" value="2026" min="2020" max="2035">
+      </div>
+      <div class="field" style="flex:3">
+        <div id="today-note" style="font-size:13px;font-weight:600;color:var(--ink);background:var(--tint);border:1px solid var(--tintb);border-radius:8px;padding:8px 12px;display:inline-block"></div>
+      </div>
+    </div>
+    <div class="derived-strip" id="setup-derived"></div>
+    <div style="margin-top:10px">
+      <span class="toggle-link" id="adv-toggle" onclick="toggleAdv()">⚙️ Your policy: PTO days &amp; hours/day (defaults shown)</span>
+      <span class="toggle-link" id="start-toggle" onclick="toggleStart()" style="margin-left:16px">🗓️ Different start date (mid-year hire)</span>
+      <span class="toggle-link" id="date-toggle" onclick="toggleDate()" style="margin-left:16px">📅 Use a different "as of" date</span>
+    </div>
+    <div class="row" id="adv-row" style="display:flex;margin-top:12px">
+      <div class="field">
+        <label for="in-hrsday">Hours / workday</label>
+        <input type="number" id="in-hrsday" value="8" min="1" max="24" step="0.5">
+      </div>
+      <div class="field">
+        <label for="in-pto">PTO days / year</label>
+        <input type="number" id="in-pto" value="25" min="0" max="60">
+      </div>
+      <div class="field" style="flex:2">
+        <div class="hint">Defaults: 8-hour day, 25 PTO days, plus the 11 US federal holidays (calculated from real dates, with weekend shifts). Change PTO days or hours/day to match your own policy. Everything recalculates.</div>
+      </div>
+    </div>
+    <div class="row" id="start-row" style="display:none;margin-top:12px">
+      <div class="field">
+        <label for="in-start">Start date</label>
+        <input type="date" id="in-start">
+      </div>
+      <div class="field" style="flex:2">
+        <div class="hint" id="start-note">Pick a start date in the selected year to prorate the target. Leave blank for a full year.</div>
+      </div>
+    </div>
+    <div class="row" id="date-row" style="display:none;margin-top:12px">
+      <div class="field">
+        <label for="in-asof">As of date</label>
+        <input type="date" id="in-asof">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sl">Step 2 · Paste from Unanet</div>
+    <h2>Your numbers, year-to-date</h2>
+    <div class="sub">Copy the <strong>grand total</strong> cell straight from your Unanet reports: Billable Utilization and Productive Utilization. Productive = billable + non-billable, so we'll work out the non-billable split for you.</div>
+    <div class="row">
+      <div class="field">
+        <label for="in-billed">Billable hours <span style="font-weight:400;color:#8a8b8e">(Unanet: Billable Utilization total)</span></label>
+        <input type="number" id="in-billed" value="0" min="0">
+      </div>
+      <div class="field">
+        <label for="in-productive">Productive hours <span style="font-weight:400;color:#8a8b8e">(Unanet: Productive Utilization total)</span></label>
+        <input type="number" id="in-productive" value="0" min="0">
+      </div>
+    </div>
+    <div id="split-bar-wrap" style="margin-top:18px;padding-top:22px;border-top:1px solid #ebebeb"></div>
+  </div>
+
+  <div class="card">
+    <div class="sl">Your PTO answer</div>
+    <h2>How much PTO can I still take?</h2>
+    <div class="sub" id="pto-answer-intro"></div>
+    <div class="pto-grid" id="pto-answer"></div>
+  </div>
+
+  <div class="card">
+    <div class="sl">Runway</div>
+    <h2>Time left in <span id="rw-year"></span></h2>
+    <div class="runway" id="runway-box">
+      <div class="runway-lbl" id="rw-start-lbl">Jan 1</div>
+      <div class="runway-lbl2">Dec 31 🏁</div>
+      <div class="runway-track"></div>
+      <div class="runway-plane" id="rw-plane">✈️</div>
+    </div>
+    <div class="mg" id="rw-metrics"></div>
+    <div class="hint" id="holiday-next" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div class="sl">Step 3 · Play with "what if"</div>
+    <h2>Account for time off you're planning</h2>
+    <div class="sub" id="whatif-intro">If you have PTO, holidays, or other time off planned before Dec 31, use the slider to see how it affects your ability to hit target.</div>
+    <div class="slider-row">
+      <input type="range" id="in-extraoff" min="0" max="400" value="0" step="1">
+      <span class="slider-val" id="extraoff-val" style="min-width:150px">0 hrs off</span>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <div class="field" style="max-width:110px;min-width:90px">
+        <label for="in-extra-days">Days off</label>
+        <input type="number" id="in-extra-days" value="0" min="0" step="1">
+      </div>
+      <div class="field" style="max-width:110px;min-width:90px">
+        <label for="in-extra-hrs">+ Hours</label>
+        <input type="number" id="in-extra-hrs" value="0" min="0" step="1">
+      </div>
+      <div class="field" style="flex:4;min-width:260px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="nudgeExtraOff(-1)">− 1 day</button>
+        <button class="btn" onclick="nudgeExtraOff(1)">+ 1 day</button>
+        <button class="btn" onclick="setExtraOff(0)">Reset to 0</button>
+        <button class="btn" id="btn-max-billable" onclick="setExtraOff(window.__pto.b)">Max PTO for billable target</button>
+        <button class="btn" id="btn-max-productive" onclick="setExtraOff(window.__pto.p)">Max PTO for productive target</button>
+      </div>
+    </div>
+    <div id="whatif-readout" style="margin-top:16px"></div>
+  </div>
+
+  <div class="card">
+    <div class="sl">Results</div>
+    <h2>Your billable outlook</h2>
+    <div class="mg" id="result-metrics" style="margin-top:12px"></div>
+    <div id="scenarios" style="margin-top:16px"></div>
+  </div>
+
+  <div class="foot">Target = available hours (actual weekdays in the year or from your start date × hours per day) minus PTO and holidays × hours per day. For a full 2026 at the defaults that is 2,088 − 288 = 1,800 hrs (86.2%). Federal holiday dates are calculated with weekend-observed shifts. The "time off already taken" estimate is capacity to date minus productive hours, not a direct PTO count. With a start date, available hours, PTO (prorated by weekdays worked) and holidays after that date are all adjusted. Your employer&rsquo;s own figures may differ slightly, so treat this as a planning estimate.</div>
+</div>
+
+<script>
+
+// ---- Themes: name + palette (pick one; remembered in this browser) ----
+const THEMES=[
+ {id:'night',name:'Runway',pick:1,sw:'#22d3ee',v:{}},
+ {id:'seventies',name:'70s Airline',brand:'Runway',pick:1,sw:'#ea580c',v:{'--ink':'#4a2008','--hero0':'#4a2008','--acc':'#ea580c','--accd':'#c2410c','--acct':'#7c2d12','--tint':'#fff7e6','--tintb':'#f6c98a','--tint2':'#ffecc8','--bg':'#fff3d6','--glow':'#fbbf24','--lbl':'#fcd34d','--g1':'#fbbf24','--g2':'#fb923c','--hero1':'rgba(0,0,0,0)','--hero2':'rgba(0,0,0,0)','--rw1':'#fde4b8','--rw2':'#f59e0b','--rw3':'#ea580c','--rwb':'#4a2008','--strip':'#ea580c'}},
+ {id:'zine',name:'Zine',brand:'Runway',pick:1,sw:'#ffe600',v:{'--ink':'#111111','--hero0':'#111111','--acc':'#ffe600','--accd':'#e11d48','--acct':'#111111','--tint':'#fffbe0','--tintb':'#111111','--tint2':'#ffffff','--bg':'#f4f1ea','--glow':'#ffe600','--lbl':'#ffe600','--g1':'#ffe600','--g2':'#ffe600','--hero1':'rgba(0,0,0,0)','--hero2':'rgba(0,0,0,0)','--rw1':'#ffffff','--rw2':'#ffffff','--rw3':'#ffffff','--rwb':'#111111','--strip':'#111111'}},
+
+ {id:'sunset',name:'Glidepath',sw:'#fb7185',v:{'--ink':'#1d0f24','--hero0':'#12091a','--acc':'#fb7185','--accd':'#be3455','--acct':'#9f1d40','--tint':'#fff5f5','--tintb':'#fecdd3','--tint2':'#ffe4e6','--bg':'#f7f1f1','--glow':'#fda4af','--lbl':'#fdba74','--g1':'#fb923c','--g2':'#f472b6','--hero1':'rgba(251,113,133,.35)','--hero2':'rgba(251,146,60,.28)','--rw1':'#1d0f24','--rw2':'#3a1a3f','--rw3':'#6b2a4a','--rwb':'#3a1a3f','--strip':'#fb923c'}},
+ {id:'forest',name:'Tailwind',sw:'#10b981',v:{'--ink':'#08201a','--hero0':'#04130f','--acc':'#10b981','--accd':'#047857','--acct':'#065f46','--tint':'#f0fdf6','--tintb':'#a7f3d0','--tint2':'#d1fae5','--bg':'#eef4f0','--glow':'#34d399','--lbl':'#6ee7b7','--g1':'#34d399','--g2':'#bef264','--hero1':'rgba(16,185,129,.35)','--hero2':'rgba(163,230,53,.22)','--rw1':'#08201a','--rw2':'#0f3a2c','--rw3':'#14532d','--rwb':'#14532d','--strip':'#34d399'}},
+ {id:'graphite',name:'Contrail',sw:'#a3e635',v:{'--ink':'#18181b','--hero0':'#0c0c0e','--acc':'#84cc16','--accd':'#4d7c0f','--acct':'#3f6212','--tint':'#f7fee7','--tintb':'#d9f99d','--tint2':'#ecfccb','--bg':'#f1f1f0','--glow':'#bef264','--lbl':'#d4d4d8','--g1':'#d9f99d','--g2':'#e4e4e7','--hero1':'rgba(132,204,22,.25)','--hero2':'rgba(161,161,170,.25)','--rw1':'#18181b','--rw2':'#27272a','--rw3':'#3f3f46','--rwb':'#27272a','--strip':'#a3e635'}},
+ {id:'clearance',name:'Clearance',sw:'#f59e0b',v:{'--ink':'#0e1a2e','--hero0':'#080f1c','--acc':'#f59e0b','--accd':'#b45309','--acct':'#92400e','--tint':'#fffbeb','--tintb':'#fde68a','--tint2':'#fef3c7','--bg':'#f4f1ea','--glow':'#fbbf24','--lbl':'#fcd34d','--g1':'#fbbf24','--g2':'#fb923c','--hero1':'rgba(245,158,11,.30)','--hero2':'rgba(56,189,248,.22)','--rw1':'#0e1a2e','--rw2':'#1b3050','--rw3':'#27466f','--rwb':'#1b3050','--strip':'#fbbf24'}},
+ {id:'violet',name:'Afterburner',sw:'#a855f7',v:{'--ink':'#1a0b2e','--hero0':'#0f0620','--acc':'#a855f7','--accd':'#7e22ce','--acct':'#6b21a8','--tint':'#faf5ff','--tintb':'#e9d5ff','--tint2':'#f3e8ff','--bg':'#f3eff7','--glow':'#c084fc','--lbl':'#d8b4fe','--g1':'#e879f9','--g2':'#fb7185','--hero1':'rgba(168,85,247,.38)','--hero2':'rgba(236,72,153,.28)','--rw1':'#1a0b2e','--rw2':'#2e1458','--rw3':'#4c1d95','--rwb':'#2e1458','--strip':'#e879f9'}}
+];
+function applyTheme(id){
+  const t=THEMES.find(x=>x.id===id)||THEMES[0];
+  const base=THEMES[0];
+  const root=document.documentElement.style;
+  // reset to defaults first, then apply this theme's overrides
+  Object.keys(THEMES.find(x=>x.id==='sunset').v).forEach(k=>root.removeProperty(k));
+  document.body.className = t.id==='seventies'?'look-seventies':(t.id==='zine'?'look-zine':'');
+  Object.keys(t.v).forEach(k=>root.setProperty(k,t.v[k]));
+  el('brand-name').textContent=t.brand||t.name;
+  document.title=(t.brand||t.name)+' · Billable Hours & PTO Planner';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('on',b.dataset.id===t.id));
+  try{ localStorage.setItem('runway-theme',t.id); }catch(e){}
+}
+function initThemes(){
+  const box=el('themes'); if(!box) return;
+  box.innerHTML='<span class="tl">Look</span>'+THEMES.filter(t=>t.pick).map(t=>`<button class="tbtn" data-id="${t.id}" onclick="applyTheme('${t.id}')"><i style="background:${t.sw}"></i>${t.name}</button>`).join('');
+  applyTheme('night');
+}
+window.__mode='target'; window.__tp=86;
+// Percent display: 'avail' = % of available hours (target is about 86%), 'target' = % of the billable target (target is 100%)
+function dpt(x){ return window.__mode==='avail' ? x*window.__tp/100 : x; }
+function tn(){ return window.__mode==='avail' ? pct(window.__tp) : '100%'; }
+function setPctMode(m){
+  window.__mode=m;
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  try{ localStorage.setItem('runway-pctmode',m); }catch(e){}
+  recalc();
+}
+function toggleKB(){ const e=el('kb-exp'); const open=e.style.display==='none'; e.style.display=open?'block':'none'; el('kb-btn').setAttribute('aria-expanded',open); }
+function weekdaysBetween(start,end){
+  if(end<start) return 0;
+  let c=0, d=new Date(start);
+  while(d<=end){ const wd=d.getDay(); if(wd!==0&&wd!==6) c++; d.setDate(d.getDate()+1); }
+  return c;
+}
+function fmt(n){ return Math.round(n).toLocaleString(); }
+function pct(n){ return (Math.round(n*10)/10).toFixed(1)+'%'; }
+function fmtDaysHours(hours, hrsPerDay){
+  const totalH = Math.round(hours);
+  const days = Math.floor(totalH/hrsPerDay);
+  const remH = totalH - days*hrsPerDay;
+  const hrLabel = remH===1?'hr':'hrs';
+  if(days<=0) return `${remH} ${hrLabel}`;
+  if(remH<=0) return `${days} ${days===1?'day':'days'}`;
+  return `${days} ${days===1?'day':'days'} + ${remH} ${hrLabel}`;
+}
+function tier(p){ if(p>=100) return 'g'; if(p>=90) return 'b'; if(p>=75) return 'y'; return 'r'; }
+function tierWord(p){ if(p>=100) return 'Awesome'; if(p>=90) return 'Good'; if(p>=75) return 'Needs improvement'; return 'In trouble'; }
+// Matches Unanet's own "Booked % Color" legend: Billable <=85 / 86-100 / >=101; Productive <=91 / 92-100 / >=101
+function unanetBillableColor(p){ if(p>=101) return '#f87171'; if(p>=86) return '#34d399'; return '#fbbf24'; }
+function unanetProductiveColor(p){ if(p>=101) return '#f87171'; if(p>=92) return '#34d399'; return '#fbbf24'; }
+function utilBadge(label, pctVal, color){
+  return `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#1c1d20;background:${color}22;border:1px solid ${color};border-radius:20px;padding:4px 12px;margin-right:8px;margin-top:6px">
+    <span style="width:9px;height:9px;border-radius:50%;background:${color};display:inline-block"></span>${label}: ${pct(dpt(pctVal))}
+  </span>`;
+}
+function dstr(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function el(id){ return document.getElementById(id); }
+
+function toggleAdv(){ const r=el('adv-row'); r.style.display = r.style.display==='none'?'flex':'none'; }
+window.__pto = {b:0,p:0};
+function setExtraOff(h){ el('in-extraoff').value = Math.max(0,Math.round(h)); recalc(); }
+function nudgeExtraOff(days){ const hpd=parseFloat(el('in-hrsday').value)||8; setExtraOff((parseFloat(el('in-extraoff').value)||0)+days*hpd); }
+function onDaysHrsInput(){ const hpd=parseFloat(el('in-hrsday').value)||8; const d=parseFloat(el('in-extra-days').value)||0; const h=parseFloat(el('in-extra-hrs').value)||0; el('in-extraoff').value = Math.max(0,d*hpd+h); recalc(); }
+function toggleStart(){ const r=el('start-row'); r.style.display = r.style.display==='none'?'flex':'none'; }
+function toggleDate(){ const r=el('date-row'); r.style.display = r.style.display==='none'?'flex':'none'; }
+
+// ---- Federal holiday calculation (with weekend-observed shift) ----
+function nthWeekdayOfMonth(year, month, weekday, n){
+  let d = new Date(year, month, 1), count=0;
+  while(true){ if(d.getDay()===weekday){ count++; if(count===n) return new Date(d); } d.setDate(d.getDate()+1); }
+}
+function lastWeekdayOfMonth(year, month, weekday){
+  let d = new Date(year, month+1, 0);
+  while(d.getDay()!==weekday){ d.setDate(d.getDate()-1); }
+  return d;
+}
+function observed(date){
+  const day = date.getDay(); const d = new Date(date);
+  if(day===6) d.setDate(d.getDate()-1);
+  if(day===0) d.setDate(d.getDate()+1);
+  return d;
+}
+function federalHolidays(year){
+  const list = [
+    {name:"New Year's Day", date: observed(new Date(year,0,1))},
+    {name:"MLK Day", date: nthWeekdayOfMonth(year,0,1,3)},
+    {name:"Washington's Birthday", date: nthWeekdayOfMonth(year,1,1,3)},
+    {name:"Memorial Day", date: lastWeekdayOfMonth(year,4,1)},
+    {name:"Juneteenth", date: observed(new Date(year,5,19))},
+    {name:"Independence Day", date: observed(new Date(year,6,4))},
+    {name:"Labor Day", date: nthWeekdayOfMonth(year,8,1,1)},
+    {name:"Columbus Day", date: nthWeekdayOfMonth(year,9,1,2)},
+    {name:"Veterans Day", date: observed(new Date(year,10,11))},
+    {name:"Thanksgiving", date: nthWeekdayOfMonth(year,10,4,4)},
+    {name:"Christmas Day", date: observed(new Date(year,11,25))},
+  ];
+  list.sort((a,b)=>a.date-b.date);
+  return list;
+}
+
+function recalc(){
+  const year = parseInt(el('in-year').value)||2026;
+  const hrsPerDay = parseFloat(el('in-hrsday').value)||8;
+  const pto = parseFloat(el('in-pto').value)||0;
+
+  const jan1 = new Date(year,0,1);
+  const dec31 = new Date(year,11,31);
+  // optional start date (mid-year hire): prorates the year, PTO, and holidays per the Employee Handbook
+  let startDate = jan1;
+  const startVal = el('in-start').value;
+  if(el('start-row').style.display!=='none' && startVal){
+    const sd = new Date(startVal+'T00:00:00');
+    if(sd.getFullYear()===year && sd>jan1 && sd<=dec31) startDate = sd;
+  }
+  const hasStart = startDate>jan1;
+  const dayBeforeStart = new Date(startDate); dayBeforeStart.setDate(dayBeforeStart.getDate()-1);
+  const holidays = federalHolidays(year).filter(h=>h.date>=startDate); // only holidays on/after the start date
+  const holCount = holidays.length;
+  const fullYearWeekdays = weekdaysBetween(jan1,dec31);
+  const totalWeekdays = weekdaysBetween(startDate,dec31); // calendar weekdays in the employment window, for tracking days left
+  const prorate = fullYearWeekdays>0 ? totalWeekdays/fullYearWeekdays : 1;
+  const ptoEff = pto*prorate; // PTO prorated by share of the year worked
+  const totalDaysOff = ptoEff+holCount;
+
+  const totalYearHours = totalWeekdays*hrsPerDay; // actual weekdays in the employment window x hours per day (2,088 for a full 2026 at 8 hrs)
+  const offHours = totalDaysOff*hrsPerDay;
+  const targetBillableHours = Math.max(totalYearHours-offHours,0);
+  const targetBillablePct = totalYearHours>0 ? targetBillableHours/totalYearHours*100 : 0;
+  window.__tp = targetBillablePct;
+
+  el('setup-derived').innerHTML = `
+    <div class="dchip"><div class="dv">${fmt(totalYearHours)}</div><div class="dl">${hasStart ? `Available hours from a ${dstr(startDate)} start (${fmt(totalWeekdays)} of ${fmt(fullYearWeekdays)} weekdays × ${fmt(hrsPerDay)} hrs)` : `Available hours in ${year} (${fmt(totalWeekdays)} weekdays × ${fmt(hrsPerDay)} hrs)`}</div></div>
+    <div class="dchip"><div class="dv">${fmt(targetBillableHours)}</div><div class="dl">Billable target = available hours − time off (${pct(targetBillablePct)} utilization)</div></div>
+    <div class="dchip"><div class="dv">${hasStart ? totalDaysOff.toFixed(1) : fmt(totalDaysOff)} days</div><div class="dl">${hasStart ? ptoEff.toFixed(1) : fmt(pto)} PTO${hasStart?' (prorated)':''} + ${holCount} holidays${hasStart?' after start':''} (${fmt(offHours)} hrs) built into that target</div></div>
+    <div class="dchip"><div class="dv">${fmt(totalWeekdays)}</div><div class="dl">${hasStart ? `Calendar weekdays from ${dstr(startDate)} to Dec 31` : `Actual calendar weekdays in ${year}`} (for tracking days left)</div></div>
+  `;
+
+  // as-of date: real "today" by default; clamp to the selected year; optional manual override
+  const realToday = new Date(); realToday.setHours(0,0,0,0);
+  let asOf;
+  const manualVal = el('in-asof').value;
+  if(el('date-row').style.display!=='none' && manualVal){ asOf = new Date(manualVal+'T00:00:00'); }
+  else if(year > realToday.getFullYear()) asOf = new Date(dayBeforeStart);
+  else if(year < realToday.getFullYear()) asOf = new Date(dec31);
+  else asOf = realToday;
+  if(asOf < dayBeforeStart) asOf = new Date(dayBeforeStart);
+  if(asOf > dec31) asOf = new Date(dec31);
+
+  el('rw-year').textContent = year;
+  el('start-note').innerHTML = hasStart
+    ? `Prorated from <strong>${startDate.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</strong>: ${fmt(totalWeekdays)} of ${fmt(fullYearWeekdays)} weekdays, ${ptoEff.toFixed(1)} PTO days, and the ${holCount} federal holidays after that date. Billable target: <strong>${fmt(targetBillableHours)} hrs</strong>.`
+    : 'Pick a start date in the selected year to prorate the target. Leave blank for a full year.';
+  el('rw-start-lbl').textContent = dstr(startDate);
+  el('today-note').innerHTML = `📅 Using today's real date automatically: <strong>${realToday.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</strong>. You don't need to enter a date unless you click "use a different date" below.`;
+
+  const elapsedWeekdays = weekdaysBetween(startDate, asOf);
+  const remainingWeekdays = Math.max(totalWeekdays-elapsedWeekdays,0);
+  const yearPct = totalWeekdays>0 ? elapsedWeekdays/totalWeekdays*100 : 0;
+  el('rw-plane').style.left = Math.min(Math.max(yearPct,2),97)+'%';
+
+  const holidaysPassed = holidays.filter(h=>h.date<=asOf).length;
+  const holidaysRemaining = holCount-holidaysPassed;
+  const nextHoliday = holidays.find(h=>h.date>asOf);
+
+  // draw holiday dots on the runway
+  const box = el('runway-box');
+  box.querySelectorAll('.hdot').forEach(n=>n.remove());
+  holidays.forEach(h=>{
+    const p = (h.date-startDate)/(dec31-startDate)*100;
+    const dot = document.createElement('div');
+    dot.className='hdot';
+    dot.style.left = Math.min(Math.max(p,1),99)+'%';
+    dot.style.background = h.date<=asOf ? '#8a8b8e' : '#fbbf24';
+    dot.title = h.name+': '+dstr(h.date)+(h.date<=asOf?' (passed)':' (upcoming)');
+    box.appendChild(dot);
+  });
+  el('holiday-next').innerHTML = nextHoliday
+    ? `<strong>${holidaysPassed} of ${holCount}</strong> federal holidays have passed. Next up: <strong>${nextHoliday.name}</strong>, ${dstr(nextHoliday.date)}.`
+    : `All <strong>${holCount}</strong> federal holidays for ${year} have passed.`;
+
+  const capacityToDateHours = Math.max(elapsedWeekdays-holidaysPassed,0)*hrsPerDay;
+  const remainingAvailableHoursBase = Math.max(remainingWeekdays-holidaysRemaining,0)*hrsPerDay;
+  const remainingAvailableDaysBase = remainingAvailableHoursBase/hrsPerDay;
+
+  el('in-extraoff').max = Math.max(Math.round(remainingAvailableHoursBase),0);
+  const extraOff = Math.min(parseFloat(el('in-extraoff').value)||0, remainingAvailableHoursBase);
+  const extraOffDays = extraOff/hrsPerDay;
+  el('extraoff-val').textContent = fmt(extraOff)+' hrs off'+(Math.round(extraOff)>=hrsPerDay?' ('+fmtDaysHours(extraOff,hrsPerDay)+')':'');
+  const ae = document.activeElement;
+  if(ae!==el('in-extra-days') && ae!==el('in-extra-hrs')){
+    const dd = Math.floor(Math.round(extraOff)/hrsPerDay);
+    el('in-extra-days').value = dd;
+    el('in-extra-hrs').value = Math.round(extraOff)-dd*hrsPerDay;
+  }
+  el('whatif-intro').innerHTML = `You have <strong>${fmt(remainingAvailableHoursBase)} hours (${fmt(remainingAvailableDaysBase)} days)</strong> of work-time left in ${year}, weekdays only with holidays already excluded. If you have PTO, holidays, or other time off planned before Dec 31, use the slider to see how it affects your ability to hit target.`;
+
+  const remainingAvailableHours = Math.max(remainingAvailableHoursBase-extraOff,0);
+  const remainingAvailableDays = remainingAvailableHours/hrsPerDay;
+
+  el('rw-metrics').innerHTML = `
+    <div class="mc b"><div class="mv">${fmt(remainingWeekdays)} days</div><div class="ml">Weekdays left in ${year}</div></div>
+    <div class="mc b"><div class="mv">${fmt(holidaysRemaining)}</div><div class="ml">Federal holidays left</div></div>
+    <div class="mc b"><div class="mv">${fmt(remainingAvailableHoursBase)} hrs</div><div class="ml">Available hours left*</div></div>
+    <div class="mc b"><div class="mv">${pct(yearPct)}</div><div class="ml">${hasStart ? `Of your ${year} work period elapsed` : `Of ${year} elapsed`}</div></div>
+  `;
+
+  const billed = parseFloat(el('in-billed').value)||0;
+  const productive = parseFloat(el('in-productive').value)||0;
+  const nonbill = Math.max(productive-billed,0);
+  const impliedTimeOff = Math.max(capacityToDateHours-productive,0);
+
+  // split bar: full bar = total work hours in the year (or more, if actual hours already
+  // exceed that. The bar scale auto-extends so segments never overflow the axis.
+  const barTotal1 = Math.max(totalYearHours, billed+nonbill);
+  const billablePctOfTotal = barTotal1>0 ? billed/barTotal1*100 : 0;
+  const nonBillablePctOfTotal = barTotal1>0 ? nonbill/barTotal1*100 : 0;
+  const targetLinePct = barTotal1>0 ? targetBillableHours/barTotal1*100 : 0;
+  const overflow1 = barTotal1-totalYearHours;
+  const youPctOfTarget1 = targetBillableHours>0 ? billed/targetBillableHours*100 : 0;
+  const billableUtilNow = targetBillableHours>0 ? billed/targetBillableHours*100 : 0;
+  const productiveUtilNow = targetBillableHours>0 ? productive/targetBillableHours*100 : 0;
+
+  el('split-bar-wrap').innerHTML = productive>0 ? `
+    <div class="dl2">Hours worked so far: ${fmt(billed)} billed + ${fmt(nonbill)} non-billable = <strong>${fmt(productive)} total hours worked</strong> (out of ${fmt(totalYearHours)} available work hours in ${year})</div>
+    <div>${utilBadge('Billable utilization', billableUtilNow, unanetBillableColor(billableUtilNow))}${utilBadge('Productive utilization', productiveUtilNow, unanetProductiveColor(productiveUtilNow))}</div>
+    <div style="position:relative;margin-top:22px;padding-bottom:42px">
+      <div style="position:absolute;top:-20px;left:${targetLinePct}%;transform:translateX(-50%);font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--ink);white-space:nowrap">Target: ${fmt(targetBillableHours)} (100%)</div>
+      <div class="bar-outer">
+        <div class="bar-seg" style="width:${billablePctOfTotal}%;background:var(--accd)">${billablePctOfTotal>=6?fmt(billed):''}</div>
+        <div class="bar-seg" style="width:${nonBillablePctOfTotal}%;background:#fbbf24;color:#5a3e00">${nonBillablePctOfTotal>=6?fmt(nonbill):''}</div>
+      </div>
+      <div style="position:absolute;top:-3px;height:36px;left:${targetLinePct}%;width:2px;background:var(--ink)"></div>
+      <div style="position:absolute;top:38px;left:${billablePctOfTotal}%;transform:translateX(-50%);font-size:10.5px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accd);white-space:nowrap">▲ You: ${fmt(billed)} hrs billable (${pct(youPctOfTarget1)})</div>
+      <div style="position:absolute;top:58px;left:0;right:0;display:flex;justify-content:space-between">
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a8b8e">0</span>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a8b8e">${fmt(barTotal1)} hrs</span>
+      </div>
+    </div>
+    <div class="leg">
+      <span><span class="ld" style="background:var(--accd)"></span>Billable: ${fmt(billed)} hrs</span>
+      <span><span class="ld" style="background:#fbbf24"></span>Non-billable: ${fmt(nonbill)} hrs</span>
+      <span><span class="ld" style="background:#e8e8e5;border:1px solid #c8c8c8"></span>Remaining, out of ${fmt(totalYearHours)}-hr year</span>
+    </div>
+    ${overflow1>0 ? `<div class="hint" style="margin-top:8px">Your logged hours already total ${fmt(productive)}, which is ${fmt(overflow1)} more than the ${fmt(totalYearHours)} available hours in for ${year}. The bar above stretched to fit.</div>` : ''}
+  ` : '';
+
+  const billablePctOfTarget = targetBillableHours>0 ? billed/targetBillableHours*100 : 0;
+
+  const hoursStillNeeded = Math.max(targetBillableHours-billed,0);
+  const requiredBillablePct = remainingAvailableHoursBase>0 ? hoursStillNeeded/remainingAvailableHoursBase*100 : (hoursStillNeeded>0?999:0);
+  function tierReq(p){ if(p<=70) return 'g'; if(p<=85) return 'b'; if(p<=100) return 'y'; return 'r'; }
+  const hoursStillNeededProductive = Math.max(targetBillableHours-productive,0);
+  // PTO you can still take (whole hours, rounded down so the target is still met)
+  const ptoHeadroomHours = Math.floor(Math.max(remainingAvailableHoursBase-hoursStillNeeded,0)+1e-9);
+  const productivePtoHeadroomHours = Math.floor(Math.max(remainingAvailableHoursBase-hoursStillNeededProductive,0)+1e-9);
+  window.__pto = {b:ptoHeadroomHours, p:productivePtoHeadroomHours};
+  const availPct = totalYearHours>0 ? targetBillableHours/totalYearHours*100 : 0;
+  const haveNums = billed>0 || productive>0;
+  el('keybar-body').innerHTML = `
+    <span class="kb-item"><b class="hl">${fmt(targetBillableHours)} hrs</b>billable target for ${year} = 100%</span>
+    <span class="kb-item"><b>${haveNums?pct(billablePctOfTarget):'--'}</b>billable so far${haveNums?` (${fmt(billed)} hrs)`:''}</span>
+    <span class="kb-item"><b>${haveNums?fmtDaysHours(ptoHeadroomHours,hrsPerDay):'--'}</b>PTO room for billable target</span>`;
+  el('kb-fill').style.width = Math.max(0,Math.min(haveNums?billablePctOfTarget:0,100))+'%';
+  el('kb-exp').innerHTML = `Your billable target is <strong>${fmt(targetBillableHours)} hours for ${year}</strong>. In this tool, <strong>${fmt(targetBillableHours)} hrs = 100%</strong>, so every percentage you see is how close you are to that goal.<br>You may see a different number in Unanet: it divides by <em>all</em> available hours (${fmt(totalYearHours)}), so the same goal shows as ${fmt(targetBillableHours)} ÷ ${fmt(totalYearHours)} = <strong>${pct(availPct)}</strong>. Same goal, different denominator. The ${fmt(totalYearHours)} available hours are the weekdays in ${year} × ${fmt(hrsPerDay)} hrs, and the target is that minus your PTO and holidays.`;
+  el('btn-max-billable').textContent = 'Max PTO for '+tn()+' billable ('+fmtDaysHours(ptoHeadroomHours,hrsPerDay)+')';
+  el('btn-max-productive').textContent = 'Max PTO for '+tn()+' productive ('+fmtDaysHours(productivePtoHeadroomHours,hrsPerDay)+')';
+
+  // scenario B: take the productive headroom as PTO and work everything else
+  const workHoursB = Math.min(hoursStillNeededProductive, remainingAvailableHoursBase);
+  const mixRatio = productive>0 ? billed/productive : 1;
+  const billableB_allBillable = billed+workHoursB;
+  const billableB_atMix = billed+workHoursB*mixRatio;
+  const pctB_all = targetBillableHours>0 ? billableB_allBillable/targetBillableHours*100 : 0;
+  const pctB_mix = targetBillableHours>0 ? billableB_atMix/targetBillableHours*100 : 0;
+
+  el('pto-answer-intro').innerHTML = `From today to Dec 31 you have <strong>${fmt(remainingAvailableHoursBase)} hrs (${fmtDaysHours(remainingAvailableHoursBase,hrsPerDay)})</strong> of workable time left (weekdays minus the ${holidaysRemaining} federal holidays still ahead). Whatever isn't PTO gets worked.`;
+  if(productive<=0 && billed<=0){
+    el('pto-answer').innerHTML = `<div class="hint" style="grid-column:1/-1">Enter your Billable and Productive totals in Step 2 to see your PTO numbers.</div>`;
+  } else {
+    const shortB = Math.max(hoursStillNeeded-remainingAvailableHoursBase,0);
+    const shortP = Math.max(hoursStillNeededProductive-remainingAvailableHoursBase,0);
+    el('pto-answer').innerHTML = `
+      <div class="pto-panel ${ptoHeadroomHours>0?'g':'r'}">
+        <div class="pl">To reach ${tn()} billable (${fmt(targetBillableHours)} hrs)</div>
+        <div class="pv">${fmtDaysHours(ptoHeadroomHours,hrsPerDay)}</div>
+        <div class="ps">${ptoHeadroomHours>=hrsPerDay?`That's ${fmt(ptoHeadroomHours)} hrs of PTO.<br>`:(ptoHeadroomHours<=0?'No PTO room left.<br>':'')}${hoursStillNeeded<=0 ? `You've already hit your billable target (${fmt(billed)} of ${fmt(targetBillableHours)} hrs), so all of your remaining time could be PTO and you'd still be at target.` : `You need ${fmt(hoursStillNeeded)} more billable hrs, so the rest of your time (${fmt(remainingAvailableHoursBase-ptoHeadroomHours)} hrs) all has to be billable.`}${shortB>0?`<br><strong>Even with no PTO you'd fall ${fmt(shortB)} hrs short.</strong>`:''}</div>
+        <button class="btn" onclick="setExtraOff(${ptoHeadroomHours});document.getElementById('in-extraoff').scrollIntoView({behavior:'smooth',block:'center'})">Show this in the slider</button>
+      </div>
+      <div class="pto-panel ${productivePtoHeadroomHours>0?'g':'r'}">
+        <div class="pl">To reach ${tn()} productive (${fmt(targetBillableHours)} hrs, billable + non-billable)</div>
+        <div class="pv">${fmtDaysHours(productivePtoHeadroomHours,hrsPerDay)}</div>
+        <div class="ps">${productivePtoHeadroomHours>=hrsPerDay?`That's ${fmt(productivePtoHeadroomHours)} hrs of PTO.<br>`:(productivePtoHeadroomHours<=0?'No PTO room left.<br>':'')}${hoursStillNeededProductive<=0 ? `You've already logged ${fmt(productive)} productive hrs, which meets the ${fmt(targetBillableHours)}-hr target, so all of your remaining time could be PTO and you'd still be at target. (That's why it shows the full remaining time.)` : `You need ${fmt(hoursStillNeededProductive)} more productive hrs.`}${shortP>0?` <strong>Even with no PTO you'd fall ${fmt(shortP)} hrs short.</strong>`:''}${hoursStillNeededProductive<=0 ? '' : '<br>'}<br>If you took that PTO, your billable % would be:<br><strong>${pct(dpt(pctB_all))}</strong> if the rest is all billable<br><strong>${pct(dpt(pctB_mix))}</strong> at your current billable mix (${pct(mixRatio*100)})</div>
+        <button class="btn" onclick="setExtraOff(${productivePtoHeadroomHours});document.getElementById('in-extraoff').scrollIntoView({behavior:'smooth',block:'center'})">Show this in the slider</button>
+      </div>`;
+  }
+
+  const bestCaseBillable = billed + remainingAvailableHours;
+  const bestCasePct = targetBillableHours>0 ? bestCaseBillable/targetBillableHours*100 : 0;
+
+  const currentRatio = productive>0 ? billed/productive : 1;
+  const projBillableAdded = remainingAvailableHours*currentRatio;
+  const projTotalBillable = billed+projBillableAdded;
+  const projTotalNonBillable = nonbill+remainingAvailableHours*(1-currentRatio);
+  const projPct = targetBillableHours>0 ? projTotalBillable/targetBillableHours*100 : 0;
+
+  el('result-metrics').innerHTML = `
+    <div class="mc ${tier(billablePctOfTarget)}"><div class="mv">${pct(dpt(billablePctOfTarget))}</div><div class="ml">Billable so far (target ${tn()} = ${fmt(targetBillableHours)} hrs)</div></div>
+    <div class="mc b"><div class="mv">${fmt(hoursStillNeeded)} hrs</div><div class="ml">Billable hours still needed to hit target</div></div>
+    <div class="mc ${tierReq(requiredBillablePct)}"><div class="mv">${requiredBillablePct>100?'100+':pct(requiredBillablePct)}</div><div class="ml">Of remaining hours must be billable to hit target</div></div>
+    <div class="mc ${tier(bestCasePct)}"><div class="mv">${pct(dpt(bestCasePct))}</div><div class="ml">Best case: rest of year all billable</div></div>
+    <div class="mc ${tier(projPct)}"><div class="mv">${pct(dpt(projPct))}</div><div class="ml">At your current billable pace</div></div>
+    <div class="mc y"><div class="mv">${fmt(impliedTimeOff)} hrs</div><div class="ml">Est. time off already taken this year (${fmtDaysHours(impliedTimeOff,hrsPerDay)}), not remaining</div></div>
+  `;
+
+  const reqWarning = requiredBillablePct>100
+    ? `<span class="badge r">Not reachable even at 100% billable</span>`
+    : requiredBillablePct>85
+    ? `<span class="badge y">Very little room for non-billable work</span>`
+    : `<span class="badge g">Achievable with normal overhead</span>`;
+
+  el('scenarios').innerHTML = `
+    <div class="synth-item">To hit the <strong>${fmt(targetBillableHours)}-hour billable target</strong>, you need <strong>${fmt(hoursStillNeeded)} more billable hours</strong>. Out of the ${fmt(remainingAvailableHoursBase)} hours left in the year, that means <strong>${requiredBillablePct>100?'100+%':pct(requiredBillablePct)}</strong> of your remaining time would need to be billable, leaving little to no room for non-billable work. ${reqWarning}</div>
+    <div class="synth-item">If you work <strong>every remaining available day</strong> (${fmt(remainingAvailableDays)} days, ${fmt(remainingAvailableHours)} hrs, already excluding the ${fmt(holidaysRemaining)} federal holidays left) as 100% billable, you'd finish the year at <strong>${fmt(bestCaseBillable)} billable hours</strong> (<strong>${pct(dpt(bestCasePct))}</strong> of target).<span class="badge ${tier(bestCasePct)}">${tierWord(bestCasePct)}</span></div>
+    <div class="synth-item">At your <strong>current billable ratio</strong> (${pct(currentRatio*100)} billable / ${pct((1-currentRatio)*100)} non-billable), working every remaining day projects to <strong>${fmt(projTotalBillable)} billable</strong> and <strong>${fmt(projTotalNonBillable)} non-billable hours</strong> by Dec 31 (<strong>${pct(dpt(projPct))}</strong> of target).<span class="badge ${tier(projPct)}">${tierWord(projPct)}</span></div>
+    <div class="synth-item">Based on your capacity to date (${fmt(capacityToDateHours)} hrs) vs. ${fmt(productive)} productive hours logged, you've had roughly <strong>${fmt(impliedTimeOff)} hours (${fmtDaysHours(impliedTimeOff,hrsPerDay)})</strong> of time off or gaps so far this year, like unrequested sick days. This is an estimate of time off already taken, not time off you have left, and isn't a direct PTO count.</div>
+  `;
+
+  const projHours = remainingAvailableHours; // hours left after the slider's extra time off, all assumed billable
+  const projectedTotal = billed+nonbill+projHours; // extends the productive total on the same bar
+
+  // this bar has its own scale (billed+nonbillable+projected can differ from the Step 2 bar's total)
+  const barTotal2 = Math.max(totalYearHours, projectedTotal);
+  const billablePctOfTotal2 = barTotal2>0 ? billed/barTotal2*100 : 0;
+  const nonBillablePctOfTotal2 = barTotal2>0 ? nonbill/barTotal2*100 : 0;
+  const projPctOfTotal2 = barTotal2>0 ? projHours/barTotal2*100 : 0;
+  const targetLinePct2 = barTotal2>0 ? targetBillableHours/barTotal2*100 : 0;
+  const overflow2 = barTotal2-totalYearHours;
+
+  const youPct2 = billablePctOfTotal2+projPctOfTotal2; // end of the combined blue block = your total billable
+  const billableUtilProj = targetBillableHours>0 ? bestCaseBillable/targetBillableHours*100 : 0; // same as bestCasePct, named for clarity here
+  const productiveUtilProj = targetBillableHours>0 ? projectedTotal/targetBillableHours*100 : 0;
+
+  el('whatif-readout').innerHTML = `
+    <div class="dl2" style="margin-top:6px">Take <strong>${fmt(extraOff)} hrs (${extraOffDays.toFixed(1)} days)</strong> off → <strong>${fmt(remainingAvailableHours)} hrs</strong> left to work → bill all of it and you'd finish ${year} at <strong>${fmt(bestCaseBillable)} billable hrs (${pct(dpt(bestCasePct))} of your ${fmt(targetBillableHours)}-hr target)</strong>.</div>
+    <div class="hint" style="margin-top:4px">${fmt(billed)} billed so far + ${fmt(projHours)} new billable (if worked) = ${fmt(bestCaseBillable)} billable. Add ${fmt(nonbill)} non-billable hrs and your <strong>total hours worked</strong> would be ${fmt(projectedTotal)}.</div>
+    <div>${utilBadge('Billable utilization', billableUtilProj, unanetBillableColor(billableUtilProj))}${utilBadge('Productive utilization', productiveUtilProj, unanetProductiveColor(productiveUtilProj))}</div>
+    <div style="position:relative;margin-top:20px;padding-bottom:42px">
+      <div style="position:absolute;top:-18px;left:${targetLinePct2}%;transform:translateX(-50%);font-size:10.5px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--ink);white-space:nowrap">Target: ${fmt(targetBillableHours)} (100%)</div>
+      <div class="bar-outer">
+        <div class="bar-seg" style="width:${billablePctOfTotal2}%;background:var(--accd)">${billablePctOfTotal2>=6?fmt(billed):''}</div>
+        <div class="bar-seg bar-seg-proj" style="width:${projPctOfTotal2}%;background:var(--accd)">${projPctOfTotal2>=6?fmt(projHours):''}</div>
+        <div class="bar-seg" style="width:${nonBillablePctOfTotal2}%;background:#fbbf24;color:#5a3e00">${nonBillablePctOfTotal2>=6?fmt(nonbill):''}</div>
+      </div>
+      <div style="position:absolute;top:-3px;height:36px;left:${targetLinePct2}%;width:2px;background:var(--ink)"></div>
+      <div style="position:absolute;top:38px;left:${youPct2}%;transform:translateX(-50%);font-size:10.5px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accd);white-space:nowrap">▲ You: ${fmt(bestCaseBillable)} hrs billable (${pct(dpt(bestCasePct))})</div>
+      <div style="position:absolute;top:58px;left:0;right:0;display:flex;justify-content:space-between">
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a8b8e">0</span>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a8b8e">${fmt(barTotal2)} hrs</span>
+      </div>
+    </div>
+    <div class="leg">
+      <span><span class="ld" style="background:var(--accd)"></span>Billed so far: ${fmt(billed)} hrs</span>
+      <span><span class="ld bar-seg-proj" style="background:var(--accd)"></span>New billable (if worked): ${fmt(projHours)} hrs</span>
+      <span><span class="ld" style="background:#fbbf24"></span>Non-billable so far: ${fmt(nonbill)} hrs</span>
+    </div>
+    ${overflow2>0 ? `<div class="hint" style="margin-top:8px">This projected total (${fmt(projectedTotal)} hrs) is ${fmt(overflow2)} more than the ${fmt(totalYearHours)} available hours in for ${year}. The bar stretched to fit rather than cut anything off.</div>` : ''}
+    <div class="hint" style="margin-top:10px">Slide back to 0 if you have no time off planned. That's your best case for hitting target.</div>
+  `;
+}
+
+['in-extra-days','in-extra-hrs'].forEach(id=>{ el(id).addEventListener('input', onDaysHrsInput); });
+['in-year','in-hrsday','in-pto','in-start','in-asof','in-billed','in-productive','in-extraoff'].forEach(id=>{
+  el(id).addEventListener('input', recalc);
+});
+
+(function(){
+  const today = new Date();
+  el('in-asof').value = today.toISOString().slice(0,10);
+  el('in-year').value = today.getFullYear();
+  initThemes();
+  recalc();
+})();
+</script>
+
+</body>
+</html>
