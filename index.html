@@ -283,8 +283,7 @@ function draw(){
   $('r4').innerHTML=c.hasNums?`<div class="but"><strong>Counting all productive hours: ${fmt(Math.abs(pd))} ${pd>=0?'over':'under'} ${fmt(c.target)}.</strong> ${fmt(c.billed)} billable + ${fmt(c.nonbill)} non-billable = ${fmt(c.productive)} hours worked.</div>`:'';
   const story=!c.hasNums?'':`So far in ${c.year} I've worked ${fmt(c.productive)} hours: ${fmt(c.billed)} billable to clients and ${fmt(c.nonbill)} non-billable for the company. `+(c.nonbill>0?`I spent my non-billable time on ________. `:'')+
     (c.needB<=0?`I've reached my billable target of ${fmt(c.target)} hours (${pct(c.targetPctOfAvail)} of ${fmt(c.available)} possible hours). `
-      :`My billable target is ${fmt(c.target)} hours (${pct(c.targetPctOfAvail)} of ${fmt(c.available)} possible hours). I'm at ${pct(c.billedPct)} of it, with ${fmt(c.needB)} hours to go. `)+
-    `Counting all productive work, I'm ${fmt(Math.abs(pd))} hours ${pd>=0?'over':'under'} the target.`;
+      :`My billable target is ${fmt(c.target)} hours (${pct(c.targetPctOfAvail)} of ${fmt(c.available)} possible hours). I'm at ${pct(c.billedPct)} of it, with ${fmt(c.needB)} hours to go.`);
   if(story!==lastStory){ $('story').value=story; lastStory=story; }
   // planner
   const d=Math.max(0,Math.min(parseInt($('plan').value)||0,c.daysLeft));
