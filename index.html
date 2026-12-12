@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Runway · Billable Hours & PTO Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Runway">
 <meta name="claude:search" content="A billable-hours and PTO planner as a four-step guide: set up the target, enter year-to-date hours, see the year so far with a copyable summary, then plan days off and see the resulting billable and productive percentages. Back and Next buttons move between steps.">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f2f2ef);--mute:light-dark(#5c5c58,#a9a9a3);--line:light-dark(#d8d8d4,#3a3a37);--plane:light-dark(#efefec,#262624);--acc:#ffe600;--accInk:#141413;--good:light-dark(#1f7a3a,#6fd08c);--bad:light-dark(#b42318,#ff8a80)}
@@ -305,4 +311,5 @@ function draw(){
 }
 draw();
 }
-</script></body></html>
+</script><script>try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}</script>
+</body></html>
