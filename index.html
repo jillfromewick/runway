@@ -52,6 +52,10 @@ nav button.on{border-color:var(--ink);color:var(--ink)}nav button.done{border-co
 .br-n{font-weight:600;font-size:15px}
 .br-t{position:relative;height:22px;background:var(--line);border-radius:4px}
 .br-t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.br-t i.b{background:var(--ink)}.br-t i.p{background:#0891b2}
+.br-t u{position:absolute;top:0;bottom:0;text-decoration:none}
+.br-t u.over{background:#16a34a;border-radius:0 4px 4px 0}
+.br-t u.short{background:repeating-linear-gradient(45deg,#f59e0b 0 5px,#fde68a 5px 10px)}
+.t-over{color:#15803d;font-weight:700}.t-short{color:#b45309;font-weight:700}
 .br-t em{position:absolute;top:-6px;bottom:-6px;border-left:2.5px dashed #0e7490}
 .br-v{grid-column:2;font-size:14px;color:var(--mute);font-family:"JetBrains Mono",monospace}
 .br-tag{position:absolute;bottom:0;transform:translateX(calc(-100% + 6px));font-size:13px;font-weight:700;color:#0e7490;white-space:nowrap}
@@ -269,7 +273,10 @@ function draw(){
   $('r1').innerHTML=eq.map(([a,n,l],k)=>`<div class="row"${k===2?' style="border:0;font-size:18px"':''}><span>${a}</span><span>${n} <span class="hint" style="font-weight:400">${l}</span></span></div>`).join('')+
     `<p class="hint">Why ${fmt(c.available)} and not 2,080? The page counts the real weekdays in ${c.year} (${fmt(c.totalWd)}), so possible hours, and the percentage, change a little from year to year.</p>`;
   const top=Math.max(c.available,c.productive), at=x=>Math.min(x/top*100,100), ofA=x=>pct(c.available?x/c.available*100:0);
-  const tl=at(c.target), row=(name,x,cls)=>`<div class="br"><div class="br-n">${name}</div><div class="br-t"><i class="${cls}" style="width:${at(x)}%"></i><em style="left:${tl}%"></em></div><div class="br-v">${fmt(x)} hrs · ${ofA(x)}</div></div>`;
+  const tl=at(c.target), row=(name,x,cls)=>{ const g=x-c.target, ax=at(x);
+    const seg=g>0?`<u class="over" style="left:${tl}%;width:max(${ax-tl}%,10px)"></u>`:g<0?`<u class="short" style="left:min(${ax}%,calc(${tl}% - 10px));width:max(${tl-ax}%,10px)"></u>`:'';
+    const tag=g>0?`<span class="t-over">+${fmt(g)} over target</span>`:g<0?`<span class="t-short">${fmt(-g)} short of target</span>`:`<span class="t-over">right on target</span>`;
+    return `<div class="br"><div class="br-n">${name}</div><div class="br-t"><i class="${cls}" style="width:${Math.min(ax,tl)}%"></i>${seg}<em style="left:${tl}%"></em></div><div class="br-v">${fmt(x)} hrs · ${ofA(x)} · ${tag}</div></div>`; };
   const gB=c.billed-c.target, gP=c.productive-c.target, say=(g,w)=>g>=0?`${w} is <b>${fmt(g)} hours past</b> the target`:`${w} is <b>${fmt(-g)} hours short</b> of the target`;
   $('r2').innerHTML=c.hasNums?`<div class="tk-h">Your hours out of ${fmt(c.available)} possible in ${c.year}</div>
     <div class="bars">
